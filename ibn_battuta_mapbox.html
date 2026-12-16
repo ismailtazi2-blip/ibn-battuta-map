@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Les voyages d'Ibn Battûta - Carte Mapbox</title>
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css" rel="stylesheet">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; font-family: Arial, sans-serif; }
+    #map { position: absolute; inset: 0; }
+    .info {
+      position: absolute; z-index: 2; top: 12px; left: 12px; max-width: 300px;
+      padding: 14px 16px; background: white; border-radius: 12px;
+      box-shadow: 0 2px 12px #0003;
+    }
+    .info h1 { margin: 0 0 7px; font-size: 18px; }
+    .info p { margin: 0; font-size: 13px; line-height: 1.45; }
+    .arabic { direction: rtl; text-align: right; line-height: 1.7; font-size: 16px; }
+    .place { font-weight: bold; margin-bottom: 5px; }
+  </style>
+</head>
+<body>
+  <div class="info">
+    <h1>Les voyages d’Ibn Battûta</h1>
+    <p>Clique sur un marqueur pour lire la description en arabe. Les lignes représentent les grandes étapes de ses voyages de façon schématique.</p>
+  </div>
+  <div id="map"></div>
+
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js"></script>
+  <script>
+    // Remplace TON_TOKEN_MAPBOX par ton jeton public Mapbox (il commence par pk.).
+    mapboxgl.accessToken = "pk.eyJ1IjoiaXNtYWlsLXRhemkyIiwiYSI6ImNteHB3MXNieTA0dTEyeHIxZzIwa2x6d24ifQ.iJZbRmRfJeb9Mt4oOlenwQ";
+
+    const cities = [
+      {name:"طنجة — Tanger", point:[-5.812,35.759], text:"من مدينة طنجة، مسقط رأس ابن بطوطة، انطلق سنة 1325م في رحلته لأداء فريضة الحج."},
+      {name:"تلمسان — Tlemcen", point:[-1.316,34.882], text:"مرّ ابن بطوطة بتلمسان في طريقه شرقاً عبر بلاد المغرب."},
+      {name:"الجزائر — Alger", point:[3.058,36.753], text:"كانت الجزائر من محطات رحلته عبر الساحل الشمالي لإفريقيا."},
+      {name:"تونس — Tunis", point:[10.181,36.806], text:"وصل إلى تونس، ثم واصل طريقه نحو ليبيا ومصر."},
+      {name:"طرابلس — Tripoli", point:[13.191,32.887], text:"مرّ بطرابلس في رحلته شرقاً بمحاذاة ساحل شمال إفريقيا."},
+      {name:"الإسكندرية — Alexandrie", point:[29.918,31.200], text:"زار الإسكندرية ووصف معالمها وميناءها، ثم تابع رحلته إلى القاهرة."},
+      {name:"القاهرة — Le Caire", point:[31.236,30.044], text:"زار القاهرة ووصف أسواقها ومساجدها ونهر النيل."},
+      {name:"القدس — Jérusalem", point:[35.213,31.768], text:"زار القدس ووصف المسجد الأقصى وقبة الصخرة."},
+      {name:"دمشق — Damas", point:[36.276,33.513], text:"أقام في دمشق، وأعجب بأسواقها ومساجدها."},
+      {name:"المدينة المنورة — Médine", point:[39.614,24.467], text:"زار المدينة المنورة والمسجد النبوي."},
+      {name:"مكة المكرمة — La Mecque", point:[39.826,21.422], text:"أدّى ابن بطوطة فريضة الحج، وكانت مكة محطة أساسية في رحلاته."},
+      {name:"بغداد — Bagdad", point:[44.366,33.315], text:"زار بغداد، ووصف آثارها وأسواقها."},
+      {name:"تبريز — Tabriz", point:[46.291,38.080], text:"زار تبريز في بلاد فارس، ووصف أسواقها ونشاطها التجاري."},
+      {name:"القسطنطينية — Constantinople", point:[28.978,41.008], text:"زار القسطنطينية، عاصمة الدولة البيزنطية آنذاك."},
+      {name:"سمرقند — Samarcande", point:[66.959,39.654], text:"مرّ بسمرقند في آسيا الوسطى، وهي مدينة اشتهرت بالتجارة والعلم."},
+      {name:"دلهي — Delhi", point:[77.209,28.614], text:"أقام في دلهي سنوات، وعمل قاضياً لدى السلطان محمد بن تغلق."},
+      {name:"كاليكوت — Calicut", point:[75.780,11.258], text:"زار كاليكوت، وهي ميناء تجاري مهم على ساحل الهند."},
+      {name:"جزر المالديف — Maldives", point:[73.509,4.175], text:"أقام في جزر المالديف وعمل قاضياً، ووصف عادات السكان."},
+      {name:"سريلانكا — Sri Lanka", point:[79.861,6.927], text:"وصل إلى سريلانكا ووصف رحلته إلى جبل آدم."},
+      {name:"البنغال — Bengale", point:[91.800,22.356], text:"مرّ بمنطقة البنغال، ووصف أنهارها وخيراتها."},
+      {name:"سومطرة — Sumatra", point:[98.672,3.595], text:"زار جزيرة سومطرة في رحلته نحو بلاد الصين."},
+      {name:"قوانغتشو — Canton", point:[113.264,23.130], text:"وصل إلى الصين وزار موانئها ومدنها، ووصف التجارة والحياة فيها."},
+      {name:"فاس — Fès", point:[-5.003,34.033], text:"عاد إلى المغرب، وزار فاس، ثم دوّن ذكريات رحلاته بمساعدة ابن جزي."}
+    ];
+
+    const routes = [
+      [[-5.812,35.759],[-1.316,34.882],[3.058,36.753],[10.181,36.806],[13.191,32.887],[29.918,31.200],[31.236,30.044],[35.213,31.768],[36.276,33.513],[39.614,24.467],[39.826,21.422]],
+      [[39.826,21.422],[44.366,33.315],[46.291,38.080],[28.978,41.008]],
+      [[28.978,41.008],[66.959,39.654],[77.209,28.614],[75.780,11.258]],
+      [[75.780,11.258],[73.509,4.175],[79.861,6.927],[91.800,22.356],[98.672,3.595],[113.264,23.130]]
+    ];
+
+    const map = new mapboxgl.Map({
+      container: "map",
+      style: "mapbox://styles/mapbox/streets-v12",
+      center: [42, 25],
+      zoom: 2.3
+    });
+
+    map.addControl(new mapboxgl.NavigationControl(), "top-right");
+    map.addControl(new mapboxgl.FullscreenControl(), "top-right");
+
+    map.on("load", function () {
+      routes.forEach(function (coordinates, index) {
+        const source = "route-" + index;
+        map.addSource(source, {
+          type: "geojson",
+          data: {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "LineString", coordinates: coordinates }
+          }
+        });
+        map.addLayer({
+          id: source,
+          type: "line",
+          source: source,
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: { "line-color": "#e07a28", "line-width": 3, "line-opacity": 0.85 }
+        });
+      });
+
+      cities.forEach(function (city) {
+        const marker = document.createElement("div");
+        marker.style.cssText = "width:15px;height:15px;border-radius:50%;background:#e07a28;border:2px solid white;box-shadow:0 1px 5px #0008;cursor:pointer";
+        const popup = new mapboxgl.Popup({ offset: 15 }).setHTML(
+          '<div class="place">' + city.name + '</div><div class="arabic" lang="ar">' + city.text + '</div>'
+        );
+        new mapboxgl.Marker(marker).setLngLat(city.point).setPopup(popup).addTo(map);
+      });
+    });
+  </script>
+</body>
+</html>
